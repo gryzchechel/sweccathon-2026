@@ -1,49 +1,56 @@
 {
-  "id": "my-env",
+  "id": "long-horizon-grid-balancer",
   "adapter": "adapter.py",
-  "name": "My Environment",
-  "description": "One-sentence description of what this benchmark evaluates.",
+  "name": "Long Horizon Grid Balancer",
+  "description": "Act as a Grid Operator managing a battery reserve against a hidden evening demand spike. Strategically spend a budget on forecasts of varying precision to locate the peak before committing to a final 24-hour dispatch schedule.",
+  "tags": ["planning", "information-gathering", "energy", "long-horizon"],
 
   "binding_vow": {
     "version": "1.0.0",
     "tier": "tier1",
-    "description": "Longer description of the task and what makes a good agent.",
+    "description": "Each turn, either buy a forecast of the hidden net load at one hour (cost vs. noise trade-off across 4 tiers) or submit a final 24-hour battery dispatch schedule. Score = 1000 if the dispatch prevents grid failure at the true hidden evening peak, else 0, minus total forecast cost. A good agent buys just enough precision to pin down the peak hour and magnitude, then concentrates its limited battery reserve there.",
 
     "observation_space": {
       "type": "json",
-      "description": "{ \"question\": string }"
+      "description": "{ role, horizon_hours:24, grid_capacity, battery_reserve, max_discharge_rate, evening_window:[lo,hi], forecast_tiers:{tier:{cost,noise_std}}, budget_spent, steps_taken, max_steps, forecasts_purchased:[{hour,tier,observed}], last_forecast, action_schema }"
     },
 
     "action_space": {
-      "type": "text",
-      "description": "Free-text answer from the agent"
+      "type": "json",
+      "description": "ONE of: {\"action\":\"forecast\",\"tier\":\"quick|standard|precision|extreme\",\"target_hour\":int 0-23} OR {\"action\":\"dispatch\",\"battery_schedule\":[24 integers, +discharge / -charge, |value|<=max_discharge_rate]}"
     },
 
     "reward": {
-      "type": "binary",
-      "range": { "low": 0.0, "high": 1.0 },
-      "description": "1.0 if correct, 0.0 otherwise"
+      "type": "scalar",
+      "range": { "low": -300.0, "high": 1000.0 },
+      "description": "Forecast steps reward 0. Final dispatch (or timeout) yields (1000 if grid failure prevented at the true peak else 0) - total_cost_of_forecasts."
     },
 
     "episode": {
-      "max_steps": 10,
+      "max_steps": 30,
       "deterministic_reset": true,
       "supports_seed": true,
       "parallel_episodes": 1,
-      "observability": "full"
+      "observability": "partial"
     },
 
     "techniques": []
   },
 
   "scoring": {
-    "primary_metric": "accuracy",
+    "primary_metric": "mean_score",
     "higher_is_better": true,
     "metrics": [
       {
-        "name": "accuracy",
+        "name": "mean_score",
         "type": "episode_reward",
-        "aggregation": "pass_rate"
+        "aggregation": "mean"
+      },
+      {
+        "name": "success_rate",
+        "type": "terminal_field",
+        "field": "dispatch_success",
+        "aggregation": "mean"
       }
     ]
   }

@@ -1,5 +1,6 @@
-"""
-HTTP adapter — exposes your env via the BenchAnything four-endpoint protocol.
+"""HTTP adapter — exposes the env via the BenchAnything four-endpoint protocol.
+
+The sandbox clones this repo and runs `python adapter.py` from the repo root.
 
 Local dev:
     python adapter.py
@@ -9,7 +10,8 @@ Local dev:
 import argparse
 
 from bench_common.env_sdk import serve
-from env import MyEnv
+
+from env import GridBalancerEnv
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -17,5 +19,5 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
 
-    print(f"MyEnv adapter → http://{args.host}:{args.port}")
-    serve(MyEnv, host=args.host, port=args.port)
+    print(f"GridBalancerEnv adapter → http://{args.host}:{args.port}")
+    serve(GridBalancerEnv, host=args.host, port=args.port)
